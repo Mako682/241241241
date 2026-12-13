@@ -10,12 +10,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -101,8 +103,6 @@ public class SessionsMod implements ClientModInitializer {
                 }
             }
         }
-        return mc.getPlayerSkinRenderCache().getOrDefault(
-                GameProfile.createUnchecked(username)
-        );
+        return DefaultPlayerSkin.get(new GameProfile(UUID.randomUUID(), username));
     }
 }
