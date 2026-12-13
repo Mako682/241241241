@@ -99,6 +99,3 @@ public class SessionsMod implements ClientModInitializer {
         return ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
     }
 }
-```[cite: 10]
-
-Paste this into GitHub with the exact file path `src/main/java/com/sessions/SessionsMod.java`[cite: 10].
