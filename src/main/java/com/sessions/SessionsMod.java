@@ -1,15 +1,18 @@
 package com.sessions;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.authlib.GameProfile;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerSkin;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -18,6 +21,8 @@ import java.util.regex.Pattern;
 
 public class SessionsMod implements ClientModInitializer {
     public static final String MOD_ID = "paysessions";
+    private static final Identifier PAYMENT_HUD_ID =
+            Identifier.fromNamespaceAndPath(MOD_ID, "payment_notification");
 
     // Matches messages like: "PlayerName paid you $500" or "PlayerName paid you 500"
     private static final Pattern PAYMENT_PATTERN =
@@ -54,48 +59,50 @@ public class SessionsMod implements ClientModInitializer {
             }
         });
 
-        HudRenderCallback.EVENT.register((GuiGraphics graphics, float tickDelta) -> {
-            long now = System.currentTimeMillis();
-            if (session.active == null || now > session.active.expiresAtMs()) {
-                session.active = pending.queue.pollFirst();
-            }
-            if (session.active == null) {
-                return;
-            }
-            renderPaymentCard(graphics, session.active);
-        });
+        HudElementRegistry.attachElementAfter(
+                VanillaHudElements.HOTBAR,
+                PAYMENT_HUD_ID,
+                (GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) -> {
+                    long now = System.currentTimeMillis();
+                    if (session.active == null || now > session.active.expiresAtMs()) {
+                        session.active = pending.queue.pollFirst();
+                    }
+                    if (session.active == null) {
+                        return;
+                    }
+                    renderPaymentCard(graphics, session.active);
+                }
+        );
     }
 
-    private void renderPaymentCard(GuiGraphics graphics, Entry entry) {
+    private void renderPaymentCard(GuiGraphicsExtractor graphics, Entry entry) {
         Minecraft mc = Minecraft.getInstance();
-        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenWidth = graphics.guiWidth();
         int x = (screenWidth - 180) / 2;
         int y = 24;
 
-        // Background card
+        // Background card (ARGB color)
         graphics.fill(x, y, x + 180, y + 40, 0xCC141414);
 
-        // Player skin head (8x8 face at u=8,v=8 and hat layer at u=40,v=8)
-        ResourceLocation skin = resolvePlayerSkin(mc, entry.payerName());
-        if (skin != null) {
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderTexture(0, skin);
-            graphics.blit(skin, x + 6, y + 4, 32, 32, 8, 8, 8, 8, 64, 64);
-            graphics.blit(skin, x + 6, y + 4, 32, 32, 40, 8, 8, 8, 64, 64);
-        }
+        // Player skin head rendered via PlayerFaceExtractor
+        PlayerSkin skin = resolvePlayerSkin(mc, entry.payerName());
+        PlayerFaceExtractor.extractRenderState(graphics, skin, x + 6, y + 4, 32);
 
-        graphics.drawString(mc.font, entry.payerName() + " paid you!", x + 44, y + 8, 0x55FF55, true);
-        graphics.drawString(mc.font, "Amount: " + entry.amount(), x + 44, y + 22, 0xFFFFFF, true);
+        graphics.text(mc.font, Component.literal(entry.payerName() + " paid you!"), x + 44, y + 8, 0xFF55FF55, true);
+        graphics.text(mc.font, Component.literal("Amount: " + entry.amount()), x + 44, y + 22, 0xFFFFFFFF, true);
     }
 
-    private ResourceLocation resolvePlayerSkin(Minecraft mc, String username) {
+    private PlayerSkin resolvePlayerSkin(Minecraft mc, String username) {
         if (mc.getConnection() != null) {
             for (PlayerInfo info : mc.getConnection().getOnlinePlayers()) {
-                if (info.getProfile().getName().equalsIgnoreCase(username)) {
-                    return info.getSkin().texture();
+                GameProfile profile = info.getProfile();
+                if (profile != null && profile.name().equalsIgnoreCase(username)) {
+                    return info.getSkin();
                 }
             }
         }
-        return ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
+        return mc.getPlayerSkinRenderCache().getOrDefault(
+                GameProfile.createUnchecked(username)
+        );
     }
 }
