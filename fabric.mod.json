@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "paysessions",
+  "version": "${version}",
+  "name": "PaySessions",
+  "description": "Shows a payment notification on screen with the payer's Minecraft skin.",
+  "authors": [
+    "makogamer"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.sessions.SessionsMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "fabric-api": "*"
+  }
+}
