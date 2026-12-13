@@ -2,8 +2,8 @@ package com.sessions;
 
 import com.mojang.authlib.GameProfile;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -66,7 +66,7 @@ public class SessionsMod implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommandManager.literal("ses")
+            dispatcher.register(ClientCommands.literal("ses")
                 .executes(ctx -> {
                     config.hudEnabled = !config.hudEnabled;
                     ctx.getSource().sendFeedback(Component.literal(
@@ -74,14 +74,14 @@ public class SessionsMod implements ClientModInitializer {
                     ));
                     return 1;
                 })
-                .then(ClientCommandManager.literal("toggle").executes(ctx -> {
+                .then(ClientCommands.literal("toggle").executes(ctx -> {
                     config.hudEnabled = !config.hudEnabled;
                     ctx.getSource().sendFeedback(Component.literal(
                         "§a[SessionsMod] §fHUD " + (config.hudEnabled ? "§aON" : "§cOFF")
                     ));
                     return 1;
                 }))
-                .then(ClientCommandManager.literal("reset").executes(ctx -> {
+                .then(ClientCommands.literal("reset").executes(ctx -> {
                     session.profitPerDay = 0.0;
                     session.paymentsToday = 0;
                     ctx.getSource().sendFeedback(Component.literal(
@@ -89,9 +89,9 @@ public class SessionsMod implements ClientModInitializer {
                     ));
                     return 1;
                 }))
-                .then(ClientCommandManager.literal("test").executes(ctx -> {
+                .then(ClientCommands.literal("test").executes(ctx -> {
                     Minecraft mc = Minecraft.getInstance();
-                    String name = (mc.player != null) ? mc.player.getGameProfile().getName() : mc.getUser().getName();
+                    String name = (mc.player != null) ? mc.player.getGameProfile().name() : mc.getUser().getName();
                     recordPayment(name, "$500");
                     ctx.getSource().sendFeedback(Component.literal(
                         "§a[SessionsMod] §fTest payment from " + name + " queued."
@@ -114,7 +114,7 @@ public class SessionsMod implements ClientModInitializer {
                 PAYMENT_HUD_ID,
                 (GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) -> {
                     Minecraft mc = Minecraft.getInstance();
-                    if (mc.player == null || mc.options.hideGui || !config.hudEnabled) {
+                    if (mc.player == null || mc.gui.hud.isHidden() || !config.hudEnabled) {
                         return;
                     }
 
